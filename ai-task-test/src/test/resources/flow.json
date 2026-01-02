@@ -1,0 +1,45 @@
+{
+  "baseFilePath": "/Users/zhanglizhong/personalProjects/ai-task-service/dao-common/src/main/java/com/alc/model/flow",
+  "files": [
+    {
+      "name": "Flow.java",
+      "content": "package com.alc.model.flow;\n\nimport com.alc.model.BaseModel;\nimport jakarta.persistence.*;\nimport lombok.Getter;\nimport lombok.Setter;\n\n@Entity\n@Table(name = \"flow\")\n@Getter\n@Setter\npublic class Flow extends BaseModel {\n\n    @Column(nullable = false)\n    private String name;\n\n    @Column(unique = true)\n    private String code;\n\n    private String description;\n\n    @Column(nullable = false)\n    private Integer flowVersion;\n\n    @Enumerated(EnumType.STRING)\n    private FlowStatus status;\n\n    private Long createdBy;\n}\n\n"
+    },
+    {
+      "name": "FlowStatus.java",
+      "content": "package com.alc.model.flow;\n\npublic enum FlowStatus {\n    DRAFT,\n    PUBLISHED,\n    DISABLED\n}\n"
+    },
+    {
+      "name": "FlowNode.java",
+      "content": "package com.alc.model.flow;\n\nimport com.alc.model.BaseModel;\nimport jakarta.persistence.*;\nimport lombok.Getter;\nimport lombok.Setter;\n\n@Entity\n@Table(name = \"flow_node\")\n@Getter\n@Setter\npublic class FlowNode extends BaseModel {\n\n    @Column(nullable = false)\n    private Long flowId;\n\n    @Column(nullable = false)\n    private String nodeKey;\n\n    private String nodeName;\n\n    @Enumerated(EnumType.STRING)\n    private NodeType nodeType;\n\n    @Enumerated(EnumType.STRING)\n    private ExecutorType executorType;\n\n    @Column(columnDefinition = \"json\")\n    private String config;\n\n    private Integer positionX;\n\n    private Integer positionY;\n}\n"
+    },
+    {
+      "name": "NodeType.java",
+      "content": "package com.alc.model.flow;\n\npublic enum NodeType {\n    START,\n    TASK,\n    GATEWAY,\n    END\n}\n"
+    },
+    {
+      "name": "ExecutorType.java",
+      "content": "package com.alc.model.flow;\n\npublic enum ExecutorType {\n    HTTP,\n    SCRIPT,\n    MQ,\n    HUMAN\n}\n"
+    },
+    {
+      "name": "FlowEdge.java",
+      "content": "package com.alc.model.flow;\n\nimport com.alc.model.BaseModel;\nimport jakarta.persistence.*;\nimport lombok.Getter;\nimport lombok.Setter;\n\n@Entity\n@Table(name = \"flow_edge\")\n@Getter\n@Setter\npublic class FlowEdge extends BaseModel {\n\n    @Column(nullable = false)\n    private Long flowId;\n\n    @Column(nullable = false)\n    private String sourceNodeKey;\n\n    @Column(nullable = false)\n    private String targetNodeKey;\n\n    private String conditionExpression;\n}\n"
+    },
+    {
+      "name": "FlowInstance.java",
+      "content": "package com.alc.model.flow;\n\nimport com.alc.model.BaseModel;\nimport jakarta.persistence.*;\nimport lombok.Getter;\nimport lombok.Setter;\nimport java.util.Date;\n\n@Entity\n@Table(name = \"flow_instance\")\n@Getter\n@Setter\npublic class FlowInstance extends BaseModel {\n\n    @Column(nullable = false)\n    private Long flowId;\n\n    private Integer flowVersion;\n\n    private String businessKey;\n\n    @Enumerated(EnumType.STRING)\n    private FlowInstanceStatus status;\n\n    private Date startTime;\n\n    private Date endTime;\n\n    @Column(columnDefinition = \"json\")\n    private String context;\n}\n"
+    },
+    {
+      "name": "FlowInstanceStatus.java",
+      "content": "package com.alc.model.flow;\n\npublic enum FlowInstanceStatus {\n    RUNNING,\n    SUCCESS,\n    FAILED\n}\n"
+    },
+    {
+      "name": "NodeExecutorRecord.java",
+      "content": "package com.alc.model.flow;\n\nimport com.alc.model.BaseModel;\nimport jakarta.persistence.*;\nimport lombok.Getter;\nimport lombok.Setter;\nimport java.util.Date;\n\n@Entity\n@Table(name = \"node_executor_record\")\n@Getter\n@Setter\npublic class NodeExecutorRecord extends BaseModel {\n\n    @Column(nullable = false)\n    private Long flowInstanceId;\n\n    @Column(nullable = false)\n    private Long nodeId;\n\n    @Column(nullable = false)\n    private String nodeKey;\n\n    @Enumerated(EnumType.STRING)\n    private ExecutorStatus status;\n\n    @Column(columnDefinition = \"json\")\n    private String input;\n\n    @Column(columnDefinition = \"json\")\n    private String output;\n\n    @Column(columnDefinition = \"text\")\n    private String errorMessage;\n\n    private Date startTime;\n\n    private Date endTime;\n\n    private Integer retryCount;\n}\n"
+    },
+    {
+      "name": "ExecutorStatus.java",
+      "content": "package com.alc.model.flow;\n\npublic enum ExecutorStatus {\n    RUNNING,\n    SUCCESS,\n    FAILED\n}\n"
+    }
+  ]
+}

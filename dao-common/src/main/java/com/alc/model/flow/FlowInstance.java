@@ -1,0 +1,33 @@
+package com.alc.model.flow;
+
+import com.alc.model.BaseModel;
+import jakarta.persistence.*;
+import lombok.*;
+import java.util.Date;
+
+@Entity
+@Table(name = "flow_instance")
+@Getter
+@Setter
+public class FlowInstance extends BaseModel {
+
+    @Column(nullable = false)
+    private Long flowId;
+
+    private Integer flowVersion;
+
+    private String businessKey;
+
+    @Enumerated(EnumType.STRING)
+    private FlowInstanceStatus status;
+
+    private Date startTime;
+
+    private Date endTime;
+
+    @Column(columnDefinition = "json")
+    private String context;
+
+    @Column(columnDefinition = "json")
+    private String input;
+}

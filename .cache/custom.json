@@ -1,0 +1,6 @@
+{
+  "requestBody": "org.springframework.web.bind.annotation.*",
+  "List": "java.util.List",
+  "Getter": "lombok.*",
+  "Component": "org.springframework.stereotype.Component"
+}

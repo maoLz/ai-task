@@ -1,0 +1,33 @@
+{
+  "post": {
+    "tags": [
+      "merchant-user-register-controller"
+    ],
+    "operationId": "register_1",
+    "requestBody": {
+      "content": {
+        "application/json": {
+          "schema": {
+            "$ref": "#/components/schemas/MerchantRegisterUserReq"
+          }
+        }
+      },
+      "required": true
+    },
+    "responses": {
+      "403": {
+        "description": "Forbidden"
+      },
+      "200": {
+        "description": "OK",
+        "content": {
+          "*/*": {
+            "schema": {
+              "$ref": "#/components/schemas/BaseResponseDTOMerchantOnboardingUserMaskDTO"
+            }
+          }
+        }
+      }
+    }
+  }
+}
