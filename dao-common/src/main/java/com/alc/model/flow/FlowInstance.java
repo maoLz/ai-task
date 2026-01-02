@@ -21,6 +21,10 @@ public class FlowInstance extends BaseModel {
     @Enumerated(EnumType.STRING)
     private FlowInstanceStatus status;
 
+    @Enumerated(EnumType.STRING)
+    @Column(columnDefinition = "varchar(50)")
+    private FlowOperationType flowOperationType;
+
     private Date startTime;
 
     private Date endTime;
@@ -30,4 +34,9 @@ public class FlowInstance extends BaseModel {
 
     @Column(columnDefinition = "json")
     private String input;
+
+    @Column(columnDefinition = "text")
+    private String output;
+
+
 }

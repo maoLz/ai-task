@@ -5,5 +5,6 @@ public enum ExecutorType {
     SCRIPT,
     MQ,
     HUMAN,
+    DB,
     NONE
 }

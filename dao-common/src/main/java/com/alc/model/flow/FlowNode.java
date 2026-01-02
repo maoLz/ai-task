@@ -35,4 +35,6 @@ public class FlowNode extends BaseModel {
     private Integer positionY;
 
     private Integer sortNo;
+
+
 }

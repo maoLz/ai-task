@@ -1,13 +1,20 @@
 package com.alc.workflow.service;
 
+import com.alc.model.flow.ExecutorType;
+import com.alc.model.flow.Flow;
+import com.alc.model.flow.FlowEdge;
+import com.alc.model.flow.FlowNode;
+import com.alc.model.flow.FlowStatus;
+import com.alc.model.flow.NodeType;
 import com.alc.workflow.dto.FlowCanvasRequest;
 import com.alc.workflow.dto.FlowCanvasResult;
 import com.alc.workflow.dto.FlowDefinitionDTO;
-import com.alc.model.flow.*;
-import com.alc.workflow.repository.*;
+import com.alc.workflow.repository.FlowEdgeRepository;
+import com.alc.workflow.repository.FlowNodeRepository;
+import com.alc.workflow.repository.FlowRepository;
 import com.alc.workflow.validator.FlowDefinitionValidator;
-import lombok.RequiredArgsConstructor;
 import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 
@@ -29,7 +36,35 @@ public class FlowService {
     public Flow createDraft(FlowDefinitionDTO dto) {
         Flow flow = new Flow();
         BeanUtils.copyProperties(dto, flow);
-        flowRepository.save(flow);
+        flow = flowRepository.save(flow);
+        FlowNode startNode = new FlowNode();
+        Long flowId =  flow.getId();
+        startNode.setFlowId(flowId);
+        startNode.setNodeKey("start");
+        startNode.setNodeName("开始");
+        startNode.setNodeType(NodeType.START);
+        startNode.setExecutorType(ExecutorType.NONE);
+        startNode.setConfig("{}");
+        startNode.setPositionX(0);
+        startNode.setPositionY(0);
+        startNode = flowNodeRepository.save(startNode);
+        FlowNode endNode = new FlowNode();
+        endNode.setFlowId(flowId);
+        endNode.setNodeKey("end");
+        endNode.setNodeName("结束");
+        endNode.setNodeType(NodeType.END);
+        endNode.setExecutorType(ExecutorType.NONE);
+        endNode.setConfig("{}");
+        endNode.setPositionX(0);
+        endNode.setPositionY(0);
+        endNode = flowNodeRepository.save(endNode);
+        FlowEdge edge = new FlowEdge();
+        edge.setFlowId(flowId);
+        edge.setSourceNodeKey(startNode.getNodeKey());
+        edge.setTargetNodeKey(endNode.getNodeKey());
+        edge.setFromNodeId(startNode.getId());
+        edge.setToNodeId(endNode.getId());
+        edge = flowEdgeRepository.save(edge);
         return flow;
     }
 

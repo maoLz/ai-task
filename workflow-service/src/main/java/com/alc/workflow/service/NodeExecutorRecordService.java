@@ -1,26 +1,64 @@
 package com.alc.workflow.service;
 
+import com.alc.model.flow.ExecutorType;
+import com.alc.model.flow.FlowInstance;
+import com.alc.model.flow.FlowNode;
 import com.alc.model.flow.NodeExecutorRecord;
 import com.alc.model.flow.ExecutorStatus;
+import com.alc.model.flow.NodeType;
+import com.alc.workflow.engine.exec.NodeExecutor;
+import com.alc.workflow.engine.exec.NodeExecutorRegistry;
+import com.alc.workflow.engine.util.HttpNodeConfigAnalyzer;
+import com.alc.workflow.repository.FlowNodeRepository;
 import com.alc.workflow.repository.NodeExecutorRecordRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import jakarta.transaction.Transactional;
+
+import java.util.Date;
 import java.util.List;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class NodeExecutorRecordService {
 
     private final NodeExecutorRecordRepository nodeExecutorRecordRepository;
+    private final FlowNodeRepository flowNodeRepository;
+    private final NodeExecutorRegistry nodeExecutorRegistry;
+    private final FlowInstanceService flowInstanceService;
 
     public NodeExecutorRecord getById(Long id) {
-        return nodeExecutorRecordRepository.findById(id).orElseThrow(() -> 
-            new IllegalArgumentException("NodeExecutorRecord not found with id: " + id));
+        return nodeExecutorRecordRepository.findById(id).orElseThrow(() ->
+                new IllegalArgumentException("NodeExecutorRecord not found with id: " + id));
     }
 
     public List<NodeExecutorRecord> getAll() {
         return nodeExecutorRecordRepository.findAll();
+    }
+
+    public void reExecute(Long id) throws Exception {
+        NodeExecutorRecord record = getById(id);
+        FlowNode current = flowNodeRepository.findById(record.getNodeId()).orElseThrow(() -> new IllegalArgumentException("FlowNode not found with id: " + record.getNodeId()));
+        FlowInstance instance = flowInstanceService.getById(record.getFlowInstanceId());
+        try {
+            if (current.getNodeType() == NodeType.TASK) {
+                NodeExecutor executor = nodeExecutorRegistry.getRequired(current.getExecutorType());
+                String output = executor.execute(current, instance, record);
+
+                record.setOutput(output);
+            }
+            record.setStatus(ExecutorStatus.SUCCESS);
+            record.setEndTime(new Date());
+            nodeExecutorRecordRepository.save(record);
+        } catch (Exception e) {
+            record.setStatus(ExecutorStatus.FAILED);
+            record.setErrorMessage(e.getMessage());
+            record.setEndTime(new Date());
+            nodeExecutorRecordRepository.save(record);
+            log.error(e.getMessage(), e);
+        }
     }
 
     public List<NodeExecutorRecord> getByFlowInstanceId(Long flowInstanceId) {
@@ -42,7 +80,7 @@ public class NodeExecutorRecordService {
     @Transactional
     public NodeExecutorRecord update(Long id, NodeExecutorRecord nodeExecutorRecordDetails) {
         NodeExecutorRecord nodeExecutorRecord = getById(id);
-        
+
         nodeExecutorRecord.setFlowInstanceId(nodeExecutorRecordDetails.getFlowInstanceId());
         nodeExecutorRecord.setNodeId(nodeExecutorRecordDetails.getNodeId());
         nodeExecutorRecord.setNodeKey(nodeExecutorRecordDetails.getNodeKey());
@@ -64,7 +102,7 @@ public class NodeExecutorRecordService {
         }
         nodeExecutorRecordRepository.deleteById(id);
     }
-    
+
     @Transactional
     public void deleteByFlowInstanceId(Long flowInstanceId) {
         List<NodeExecutorRecord> records = getByFlowInstanceId(flowInstanceId);

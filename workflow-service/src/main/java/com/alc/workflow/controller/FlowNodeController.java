@@ -2,6 +2,7 @@ package com.alc.workflow.controller;
 
 import com.alc.common.R;
 import com.alc.model.flow.FlowNode;
+import com.alc.workflow.dto.FlowNodeRequest;
 import com.alc.workflow.service.FlowNodeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -18,6 +19,11 @@ public class FlowNodeController {
     @PostMapping
     public R<FlowNode> create(@RequestBody FlowNode flowNode) {
         return R.ok(flowNodeService.create(flowNode));
+    }
+
+    @PostMapping("/last")
+    public R<FlowNode> addLastNode(@RequestBody FlowNodeRequest request){
+        return R.ok(flowNodeService.addLastNode(request));
     }
 
     @GetMapping

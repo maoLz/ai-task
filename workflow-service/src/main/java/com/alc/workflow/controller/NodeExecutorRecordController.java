@@ -21,6 +21,16 @@ public class NodeExecutorRecordController {
         return R.ok(nodeExecutorRecordService.create(nodeExecutorRecord));
     }
 
+    @PostMapping("/re-execute/{id}")
+    public R<String> reExecute(@PathVariable Long id) {
+        try {
+            nodeExecutorRecordService.reExecute(id);
+            return R.ok("NodeExecutorRecord re-executed successfully");
+        } catch (Exception e) {
+            return R.fail("NodeExecutorRecord re-execution failed: " + e.getMessage());
+        }
+    }
+
     @GetMapping
     public R<List<NodeExecutorRecord>> list() {
         return R.ok(nodeExecutorRecordService.getAll());
@@ -52,7 +62,7 @@ public class NodeExecutorRecordController {
         nodeExecutorRecordService.delete(id);
         return R.ok("NodeExecutorRecord deleted successfully");
     }
-    
+
     @DeleteMapping("/flow-instance/{flowInstanceId}")
     public R<String> deleteByFlowInstanceId(@PathVariable Long flowInstanceId) {
         nodeExecutorRecordService.deleteByFlowInstanceId(flowInstanceId);

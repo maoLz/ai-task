@@ -14,6 +14,8 @@ import java.util.Map;
 @Data
 public class ApiResponse {
 
+    private String url;
+
 
     private Operation operation;
 

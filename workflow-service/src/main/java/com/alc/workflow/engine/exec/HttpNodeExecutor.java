@@ -3,12 +3,14 @@ package com.alc.workflow.engine.exec;
 import com.alc.model.flow.FlowInstance;
 import com.alc.model.flow.FlowNode;
 import com.alc.model.flow.NodeExecutorRecord;
+import com.alibaba.fastjson2.JSONObject;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.node.TextNode;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.*;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
@@ -25,6 +27,7 @@ import java.util.Map;
  * - ${context.xxx} 取 FlowInstance.context
  */
 @Component
+@Slf4j
 @RequiredArgsConstructor
 public class HttpNodeExecutor implements NodeExecutor {
 
@@ -69,7 +72,6 @@ public class HttpNodeExecutor implements NodeExecutor {
             for (JsonNode p : cfg.get("params")) {
                 String name = text(p, "name");
                 String location = text(p, "location");
-                String type = text(p, "type");
                 JsonNode raw = p.get("value");
                 JsonNode resolvedNode = resolveTemplate(raw, contextNode);
 
@@ -101,11 +103,18 @@ public class HttpNodeExecutor implements NodeExecutor {
 
         // -------- http entity --------
         HttpEntity<?> entity;
+        JSONObject input = new JSONObject();
+        input.put("url", url);
+        input.put("headers", headers);
+        input.put("body", bodyNode);
+        record.setInput(input.toString());
         if ("GET".equals(method)) {
             entity = new HttpEntity<>(headers);
         } else {
             entity = new HttpEntity<>(bodyNode.toString(), headers);
+            log.info("HTTP request body: {}", bodyNode.toString());
         }
+
 
         ResponseEntity<String> resp = restTemplate.exchange(
                 url,
@@ -117,9 +126,14 @@ public class HttpNodeExecutor implements NodeExecutor {
         // -------- response --------
         ObjectNode result = objectMapper.createObjectNode();
         result.put("status", resp.getStatusCodeValue());
-
+        String res = resp.getBody();
         try {
-            result.set("body", objectMapper.readTree(resp.getBody()));
+            record.setOutput(JSONObject.parse(res).toString());
+        }catch (Exception e){
+            record.setOutput(res);
+        }
+        try {
+            result.set("body", objectMapper.readTree(res));
         } catch (Exception e) {
             result.put("body", resp.getBody());
         }
@@ -140,19 +154,11 @@ public class HttpNodeExecutor implements NodeExecutor {
     }
 
     /**
-     * 支持 ${context.xxx}
+     * 支持 ${context.xxx}""
      */
     private String resolve(String value, JsonNode context) {
-        if (!value.contains("${")) return value;
-        String key = value.substring(value.indexOf("${") + 2, value.indexOf("}"));
-        if (!key.startsWith("context.")) return value;
+        return TemplateResolver.resolve(value, context);
 
-        JsonNode node = context.get(key.substring("context.".length()));
-        if(node == null){
-            return "";
-        }else{
-            return value.replace("${" + key + "}", node.asText());
-        }
     }
 
     private Object cast(String value, String type) {

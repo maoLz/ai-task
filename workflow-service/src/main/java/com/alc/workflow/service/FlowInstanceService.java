@@ -6,6 +6,7 @@ import com.alc.workflow.repository.NodeExecutorRecordRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import jakarta.transaction.Transactional;
+
 import java.util.List;
 
 @Service
@@ -13,11 +14,12 @@ import java.util.List;
 public class FlowInstanceService {
 
     private final com.alc.workflow.repository.FlowInstanceRepository flowInstanceRepository;
+    private final com.alc.workflow.engine.FlowEngine flowEngine;
     private final NodeExecutorRecordRepository nodeExecutorRecordRepository;
 
     public FlowInstance getById(Long id) {
         return flowInstanceRepository.findById(id).orElseThrow(() ->
-            new IllegalArgumentException("FlowInstance not found with id: " + id));
+                new IllegalArgumentException("FlowInstance not found with id: " + id));
     }
 
     public List<FlowInstance> getAll() {
@@ -66,10 +68,14 @@ public class FlowInstanceService {
 
     /**
      * 删除某个流程的所有实例包含以及nodeExecutorRecord
+     *
      * @param flowId
      */
     @Transactional
     public void deleteByFlowId(Long flowId) {
+        // 然后删除流程实例
+        flowInstanceRepository.deleteByFlowId(flowId);
+
         // 首先删除与这些流程实例相关的nodeExecutorRecord记录
         // 假设有NodeExecutorRecordService来处理相关记录的删除
         // 这里需要获取所有相关的流程实例ID，然后删除对应的nodeExecutorRecord
@@ -80,7 +86,10 @@ public class FlowInstanceService {
             nodeExecutorRecordRepository.deleteByFlowInstanceId(instance.getId());
         }
 
-        // 然后删除流程实例
-        flowInstanceRepository.deleteByFlowId(flowId);
+    }
+
+    @Transactional
+    public FlowInstance run(FlowInstance flowInstance) {
+        return flowEngine.run(flowInstance);
     }
 }
