@@ -3,6 +3,7 @@ package com.alc.workflow.controller;
 import com.alc.common.R;
 import com.alc.workflow.dto.FlowDefinitionDTO;
 import com.alc.workflow.service.FlowService;
+import com.alc.workflow.service.FlowInstanceService;
 import org.springframework.web.bind.annotation.*;
 import com.alc.model.flow.Flow;
 import lombok.RequiredArgsConstructor;
@@ -15,6 +16,7 @@ import java.util.List;
 public class FlowController {
 
     private final FlowService flowService;
+    private final FlowInstanceService flowInstanceService;
 
     @PostMapping
     public R<Flow> create(@RequestBody FlowDefinitionDTO dto) {
@@ -46,5 +48,15 @@ public class FlowController {
     @PostMapping("/{id}/publish")
     public R<Flow> publish(@PathVariable Long id) {
         return R.ok(flowService.publish(id));
+    }
+
+    @GetMapping("/{flowId}/latest-instance-input")
+    public R<String> getLatestInstanceInput(@PathVariable Long flowId) {
+        com.alc.model.flow.FlowInstance latestInstance = flowInstanceService.getLatestByFlowId(flowId);
+        if (latestInstance != null) {
+            return R.ok(latestInstance.getInput());
+        } else {
+            return R.error("No instances found for flow ID: " + flowId);
+        }
     }
 }

@@ -1,8 +1,10 @@
 package com.alc.workflow.engine.exec;
 
+import com.alc.model.flow.ExecutorStatus;
 import com.alc.model.flow.FlowInstance;
 import com.alc.model.flow.FlowNode;
 import com.alc.model.flow.NodeExecutorRecord;
+import com.alc.workflow.dto.FlowExecContext;
 import com.alibaba.fastjson2.JSONObject;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -35,7 +37,10 @@ public class HttpNodeExecutor implements NodeExecutor {
     private final RestTemplate restTemplate = new RestTemplate();
 
     @Override
-    public String execute(FlowNode node, FlowInstance instance, NodeExecutorRecord record) throws Exception {
+    public String execute(FlowExecContext context) throws Exception {
+        FlowNode node = context.getCurrentNode();
+        FlowInstance instance = context.getFlowInstance();
+        NodeExecutorRecord record = context.getCurrentRecord();
 
         if (node.getConfig() == null || node.getConfig().isBlank()) {
             throw new IllegalArgumentException("HTTP node config is empty");
@@ -137,9 +142,10 @@ public class HttpNodeExecutor implements NodeExecutor {
         } catch (Exception e) {
             result.put("body", resp.getBody());
         }
-
+        record.setStatus(ExecutorStatus.SUCCESS);
         return result.toString();
     }
+
 
     // ================= helper =================
 
@@ -199,5 +205,6 @@ public class HttpNodeExecutor implements NodeExecutor {
 
         return template;
     }
+
 
 }

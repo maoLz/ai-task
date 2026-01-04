@@ -3,6 +3,7 @@ package com.alc.workflow.controller;
 import com.alc.common.R;
 import com.alc.model.flow.NodeExecutorRecord;
 import com.alc.model.flow.ExecutorStatus;
+import com.alc.workflow.dto.HumanInfoResponse;
 import com.alc.workflow.service.NodeExecutorRecordService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -41,6 +42,11 @@ public class NodeExecutorRecordController {
         return R.ok(nodeExecutorRecordService.getById(id));
     }
 
+    @GetMapping("/humanInfo/{id}")
+    public R<HumanInfoResponse> getHumanInfo(@PathVariable Long id) {
+        return R.ok(nodeExecutorRecordService.getHumanInfo(id));
+    }
+
     @GetMapping("/flow-instance/{flowInstanceId}")
     public R<List<NodeExecutorRecord>> getByFlowInstanceId(@PathVariable Long flowInstanceId) {
         return R.ok(nodeExecutorRecordService.getByFlowInstanceId(flowInstanceId));
@@ -56,6 +62,8 @@ public class NodeExecutorRecordController {
     public R<NodeExecutorRecord> update(@PathVariable Long id, @RequestBody NodeExecutorRecord nodeExecutorRecord) {
         return R.ok(nodeExecutorRecordService.update(id, nodeExecutorRecord));
     }
+
+
 
     @DeleteMapping("/{id}")
     public R<String> delete(@PathVariable Long id) {

@@ -65,8 +65,8 @@ public class FlowInstanceController {
         return R.ok("FlowInstance deleted successfully");
     }
 
-    @PostMapping("/run/{id}")
+ /*   @PostMapping("/run/{id}")
     public R<FlowInstance> run(@PathVariable Long id) {
-        return R.ok(flowInstanceService.run(null));
-    }
+        return R.ok(flowInstanceService.run(flowInstanceService.getById(id)));
+    }*/
 }

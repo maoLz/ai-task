@@ -3,14 +3,15 @@ package com.alc.workflow.engine.exec;
 import com.alc.model.flow.FlowInstance;
 import com.alc.model.flow.FlowNode;
 import com.alc.model.flow.NodeExecutorRecord;
+import com.alc.workflow.dto.FlowExecContext;
 import com.alc.workflow.engine.DataSourceRegistry;
-import com.alc.workflow.engine.exec.NodeExecutor;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
 
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,8 +28,11 @@ public class DbNodeExecutor implements NodeExecutor {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Override
-    public String execute(FlowNode node, FlowInstance instance, NodeExecutorRecord record) throws Exception {
+    public String execute(FlowExecContext context) throws Exception {
 
+        FlowNode node = context.getCurrentNode();
+        NodeExecutorRecord record = context.getCurrentRecord();
+        FlowInstance instance = context.getFlowInstance();
         if (node.getConfig() == null || node.getConfig().isBlank()) {
             throw new IllegalArgumentException("DB node config is empty");
         }
@@ -72,6 +76,8 @@ public class DbNodeExecutor implements NodeExecutor {
 
         return objectMapper.writeValueAsString(result);
     }
+
+
 
     // ================= helper =================
 

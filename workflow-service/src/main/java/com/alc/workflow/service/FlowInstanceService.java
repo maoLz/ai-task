@@ -30,6 +30,11 @@ public class FlowInstanceService {
         return flowInstanceRepository.findByFlowId(flowId);
     }
 
+    public FlowInstance getLatestByFlowId(Long flowId) {
+        return flowInstanceRepository.findTopByFlowIdOrderByCreateDateDesc(flowId)
+                .orElse(null);
+    }
+
     public List<FlowInstance> getByStatus(FlowInstanceStatus status) {
         return flowInstanceRepository.findByStatus(status);
     }
@@ -88,8 +93,5 @@ public class FlowInstanceService {
 
     }
 
-    @Transactional
-    public FlowInstance run(FlowInstance flowInstance) {
-        return flowEngine.run(flowInstance);
-    }
+
 }

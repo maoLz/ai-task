@@ -1,5 +1,6 @@
 package com.alc.workflow.controller;
 
+import com.alc.workflow.dto.FlowExecRequest;
 import com.alc.workflow.engine.FlowEngine;
 import com.alc.model.flow.FlowInstance;
 import com.alc.workflow.engine.util.HttpNodeConfigAnalyzer;
@@ -19,23 +20,13 @@ public class FlowRunController {
     /**
      * 启动流程实例（最简同步执行）。
      */
-    @PostMapping("/{flowId}/start")
-    public FlowInstance start(@PathVariable Long flowId, @RequestBody StartFlowRequest req) {
-        return flowEngine.start(flowId, req.getBusinessKey(), req.getContext());
+    @PostMapping("/start")
+    public FlowInstance start(@RequestBody FlowExecRequest req) {
+        return flowEngine.start(req);
     }
 
-
-    @PostMapping("/{flowId}/preCheck")
-    public FlowInstance preCheck(@PathVariable Long flowId, @RequestBody StartFlowRequest req) {
-        return flowEngine.preCheck(flowId, req.getBusinessKey(), req.getContext());
-    }
-
-
-    @Getter
-    @Setter
-    public static class StartFlowRequest {
-        private String businessKey;
-        /** JSON字符串 */
-        private String context;
+    @PostMapping("/continueTask")
+    public FlowInstance continueTask(@RequestBody FlowExecRequest req) {
+        return flowEngine.continueTask(req);
     }
 }

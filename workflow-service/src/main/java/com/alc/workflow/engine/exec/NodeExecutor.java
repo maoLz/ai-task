@@ -1,8 +1,12 @@
 package com.alc.workflow.engine.exec;
 
+import com.alc.model.flow.ExecutorStatus;
 import com.alc.model.flow.FlowInstance;
 import com.alc.model.flow.FlowNode;
 import com.alc.model.flow.NodeExecutorRecord;
+import com.alc.workflow.dto.FlowExecContext;
+
+import java.util.Date;
 
 /**
  * 节点执行器：负责执行 TASK 节点。
@@ -10,5 +14,5 @@ import com.alc.model.flow.NodeExecutorRecord;
  */
 public interface NodeExecutor {
 
-    String execute(FlowNode node, FlowInstance instance, NodeExecutorRecord record) throws Exception;
+    String execute(FlowExecContext context) throws Exception;
 }

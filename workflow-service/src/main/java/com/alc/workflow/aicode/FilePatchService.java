@@ -5,17 +5,19 @@ import com.alc.workflow.ai.dto.FilePatchDTO;
 import com.alc.workflow.ai.dto.FilePatchRequest;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
+import lombok.extern.slf4j.Slf4j;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
+@Slf4j
 public class FilePatchService {
 
     public static void applyFilePatch(Path projectRoot, FilePatchDTO patch) throws Exception {
         Path filePath = projectRoot.resolve(patch.getPath());
-
+        log.info("ApplyFile path:{},isNew:{}", filePath.toString(), patch.isNew());
         if(patch.isNew()){
             FileUtil.writeString(filePath.toString(), patch.getEdits().get(0).getContent(), StandardCharsets.UTF_8);
             return;

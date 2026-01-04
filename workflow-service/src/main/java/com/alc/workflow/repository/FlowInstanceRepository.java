@@ -5,6 +5,7 @@ import com.alc.model.flow.FlowInstanceStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface FlowInstanceRepository extends JpaRepository<FlowInstance, Long> {
 
@@ -15,4 +16,6 @@ public interface FlowInstanceRepository extends JpaRepository<FlowInstance, Long
     List<FlowInstance> findByBusinessKey(String businessKey);
 
     void deleteByFlowId(Long flowId);
+
+    Optional<FlowInstance> findTopByFlowIdOrderByCreateDateDesc(Long flowId);
 }

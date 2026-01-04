@@ -19,6 +19,7 @@ public class FlowInstance extends BaseModel {
     private String businessKey;
 
     @Enumerated(EnumType.STRING)
+    @Column(columnDefinition = "varchar(50)")
     private FlowInstanceStatus status;
 
     @Enumerated(EnumType.STRING)

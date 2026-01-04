@@ -1,12 +1,13 @@
 package com.alc.workflow.engine;
 
 import com.alc.model.flow.FlowInstance;
+import com.alc.workflow.dto.FlowExecRequest;
 
 public interface FlowEngine {
 
-    FlowInstance start(Long flowId, String businessKey, String contextJson);
 
-    FlowInstance preCheck(Long flowId, String businessKey, String contextJson);
-    FlowInstance run(FlowInstance flowInstance);
+    FlowInstance start(FlowExecRequest request);
 
+
+    FlowInstance continueTask(FlowExecRequest request);
 }

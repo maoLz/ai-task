@@ -2,13 +2,12 @@ package com.alc.workflow.engine;
 
 import com.alc.model.flow.*;
 import com.alc.workflow.JsonExtractor;
+import com.alc.workflow.dto.FlowExecContext;
+import com.alc.workflow.dto.FlowExecRequest;
 import com.alc.workflow.engine.exec.NodeExecutor;
 import com.alc.workflow.engine.exec.NodeExecutorRegistry;
 import com.alc.workflow.engine.strategy.*;
-import com.alc.workflow.engine.util.HttpNodeConfigAnalyzer;
 import com.alc.workflow.repository.*;
-import com.alibaba.fastjson2.JSON;
-import com.alibaba.fastjson2.JSONObject;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -16,10 +15,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -32,114 +29,66 @@ public class FlowEngineImpl implements FlowEngine {
     private final FlowInstanceRepository flowInstanceRepository;
     private final NodeExecutorRecordRepository nodeExecutorRecordRepository;
     private final NodeExecutorRegistry nodeExecutorRegistry;
+    private final NodeExecutionStrategyFactory nodeExecutionStrategyFactory;
 
     @Override
-    @Transactional
-    public FlowInstance start(Long flowId, String businessKey, String contextJson) {
-        return run(flowId, businessKey, contextJson, new StartExecutionStrategy());
+    public FlowInstance start(FlowExecRequest request) {
+        NodeExecutionStrategy strategy = nodeExecutionStrategyFactory.getStrategy(FlowOperationType.START);
+        FlowExecContext context = strategy.prepareContext(request);
+        context.setRequest(request);
+        FlowInstance instance = strategy.loadInstance(context);
+        FlowNode current = strategy.loadCurrentNode(context);
+
+        return run(instance, current, context, strategy);
     }
+
+
 
     @Override
-    @Transactional
-    public FlowInstance preCheck(Long flowId, String businessKey, String contextJson) {
-        return run(flowId, businessKey, contextJson, new PreCheckExecutionStrategy());
+    public FlowInstance continueTask(FlowExecRequest request) {
+        NodeExecutionStrategy strategy = nodeExecutionStrategyFactory.getStrategy(FlowOperationType.CONTINUE);
+        FlowExecContext context = strategy.prepareContext(request);
+        context.setRequest(request);
+        FlowInstance instance = strategy.loadInstance(context);
+        FlowNode current = strategy.loadCurrentNode(context);
+        context.setCurrentNode(current);
+        return run(instance, current, context, strategy);
     }
 
-    @Override
-    @Transactional
-    public FlowInstance run(FlowInstance flowInstance) {
-
-        if (flowInstance == null) {
-            throw new IllegalArgumentException("FlowInstance cannot be null");
-        }
-        if (flowInstance.getFlowId() == null) {
-            throw new IllegalArgumentException("FlowInstance.flowId cannot be null");
-        }
-        if (flowInstance.getBusinessKey() == null) {
-            throw new IllegalArgumentException("FlowInstance.businessKey cannot be null");
-        }
-        if (flowInstance.getContext() == null) {
-            throw new IllegalArgumentException("FlowInstance.context cannot be null");
-        }
-        return run(flowInstance.getFlowId(), flowInstance.getBusinessKey(), flowInstance.getContext(), new StartExecutionStrategy());
-
-    }
-
-    private FlowInstance run(
-            Long flowId,
-            String businessKey,
-            String contextJson,
-            NodeExecutionStrategy strategy
-    ) {
-        Flow flow = flowRepository.findById(flowId)
-                .orElseThrow(() -> new IllegalArgumentException("Flow not found: " + flowId));
-        if (flow.getStatus() != FlowStatus.PUBLISHED) {
-            throw new IllegalStateException("Flow is not PUBLISHED, cannot run. flowId=" + flowId);
-        }
-
-        // 1) 创建实例
-        FlowInstance instance = new FlowInstance();
-        instance.setFlowId(flow.getId());
-        instance.setFlowVersion(flow.getFlowVersion());
-        instance.setBusinessKey(businessKey);
-        instance.setStatus(FlowInstanceStatus.RUNNING);
-        instance.setFlowOperationType(strategy.getOperationType());
-        instance.setStartTime(new Date());
-        instance.setContext(contextJson);
-        instance.setInput(contextJson);
-        flowInstanceRepository.save(instance);
-
-        List<FlowNode> nodes = flowNodeRepository.findByFlowId(flow.getId());
-        List<FlowEdge> edges = flowEdgeRepository.findByFlowId(flow.getId());
-
-        Map<String, FlowNode> nodeByKey = nodes.stream()
-                .collect(Collectors.toMap(FlowNode::getNodeKey, n -> n));
-
-        FlowNode current = nodes.stream()
-                .filter(n -> n.getNodeType() == NodeType.START)
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException("START node not found"));
-
-        Set<String> visited = new HashSet<>();
-
+    private FlowInstance run(FlowInstance instance, FlowNode current, FlowExecContext context, NodeExecutionStrategy strategy) {
         while (true) {
-            if (!visited.add(current.getNodeKey())) {
-                failInstance(instance, "Detected cycle at nodeKey=" + current.getNodeKey());
-                return instance;
-            }
-
-            strategy.preCheck(current, instance);
-
             NodeExecutorRecord record = null;
-            if (strategy.shouldCreateRecord()) {
+            if(instance.getStatus() == FlowInstanceStatus.WAITING){
+                record = context.getCurrentRecord();
+                instance.setStatus(FlowInstanceStatus.RUNNING);
+            }else{
                 record = createRecord(instance, current);
             }
+            context.setCurrentRecord(record);
+
+
             String output = "";
             try {
-                if (current.getNodeType() == NodeType.TASK && strategy.shouldExecuteTask()) {
+                log.info("CURRENT NODE KEY:" + current.getNodeKey());
+                if (current.getNodeType() == NodeType.TASK) {
                     NodeExecutor executor = nodeExecutorRegistry.getRequired(current.getExecutorType());
-                    output = executor.execute(current, instance, record);
-                    if (strategy.shouldMergeContext()) {
+                    output = executor.execute(context);
+                    if(StringUtils.isNotBlank(output)) {
                         mergeContext(instance, current, output);
                     }
-                }
-
-                if (record != null) {
+                }else{
                     record.setStatus(ExecutorStatus.SUCCESS);
-                    record.setEndTime(new Date());
-                    nodeExecutorRecordRepository.save(record);
                 }
-
             } catch (Exception e) {
-                if (record != null) {
-                    record.setStatus(ExecutorStatus.FAILED);
-                    record.setErrorMessage(e.getMessage());
-                    record.setEndTime(new Date());
-                    nodeExecutorRecordRepository.save(record);
-                }
+                log.error("ERROR CURRENT NODE KEY:" + current.getNodeKey());
+                record.setStatus(ExecutorStatus.FAILED);
+                record.setErrorMessage(e.getMessage());
+                record.setEndTime(new Date());
                 log.error(e.getMessage(), e);
                 failInstance(instance, e.getMessage());
                 return instance;
+            } finally {
+                 nodeExecutorRecordRepository.save(record);
             }
 
             if (current.getNodeType() == NodeType.END) {
@@ -149,8 +98,30 @@ public class FlowEngineImpl implements FlowEngine {
                 flowInstanceRepository.save(instance);
                 return instance;
             }
-
+            List<FlowEdge> edges = context.getEdges();
+            Map<String, FlowNode> nodeByKey = context.getNodeMap();
+            if(current.getExecutorType() == ExecutorType.HUMAN){
+                if(record.getStatus() == ExecutorStatus.WAITING){
+                    instance.setStatus(FlowInstanceStatus.WAITING);
+                    flowInstanceRepository.save(instance);
+                    return instance;
+                }else if(record.getStatus() == ExecutorStatus.SUCCESS){
+                    if(record.getAction() == ActionType.END){
+                        instance.setStatus(FlowInstanceStatus.SUCCESS);
+                        instance.setEndTime(new Date());
+                        flowInstanceRepository.save(instance);
+                        return instance;
+                    }else if(record.getAction() == ActionType.GOTO){
+                        current = context.getNodeMap().get(record.getNextNodeKey());
+                        current = pickNextFromMultiple(current, edges, nodeByKey,record.getNodeKey());
+                        context.setCurrentNode(current);
+                        continue;
+                    }
+                }
+            }
+            // 获取后续节点
             FlowNode next = pickNext(current, edges, nodeByKey);
+            context.setCurrentNode(next);
             if (next == null) {
                 instance.setStatus(FlowInstanceStatus.SUCCESS);
                 instance.setEndTime(new Date());
@@ -167,6 +138,17 @@ public class FlowEngineImpl implements FlowEngine {
                 .map(e -> nodeByKey.get(e.getTargetNodeKey()))
                 .findFirst()
                 .orElse(null);
+    }
+
+    public static FlowNode pickNextFromMultiple(FlowNode current
+            , List<FlowEdge> edges
+            , Map<String, FlowNode> nodeByKey
+            , String gotoNodeKey) {
+        return edges.stream()
+                .filter(e -> Objects.equals(e.getSourceNodeKey(), current.getNodeKey()))
+                .map(e -> nodeByKey.get(e.getTargetNodeKey()))
+                .filter(n -> Objects.equals(n.getNodeKey(), gotoNodeKey))
+                .findFirst().orElseThrow(()-> new RuntimeException("goto node not found"));
     }
 
     private NodeExecutorRecord createRecord(FlowInstance instance, FlowNode node) {
@@ -202,13 +184,7 @@ public class FlowEngineImpl implements FlowEngine {
 
             ObjectNode context = (ObjectNode) root;
 
-            // 2. nodes.nodeKey = output
-            ObjectNode nodes = context.has("nodes")
-                    ? (ObjectNode) context.get("nodes")
-                    : context.putObject("nodes");
-
             JsonNode outputNode = mapper.readTree(outputJson);
-            nodes.set(node.getNodeKey(), outputNode);
 
             // 3. outputMapping（可选）
             if (node.getConfig() != null) {
@@ -219,6 +195,17 @@ public class FlowEngineImpl implements FlowEngine {
                         JsonNode v = JsonExtractor.extract(outputNode, e.getValue().asText());
                         if (!v.isMissingNode()) {
                             context.set(e.getKey(), v);
+                        }
+                    });
+                }
+                if (cfg.has("formSchema")) {
+                    JsonNode formSchema = cfg.get("formSchema");
+                    formSchema.elements().forEachRemaining(e -> {
+                        if (e.has("contextPath")) {
+                            JsonNode v = JsonExtractor.extract(outputNode, e.get("name").asText());
+                            if (!v.isMissingNode()) {
+                                context.set(e.get("contextPath").asText(), v);
+                            }
                         }
                     });
                 }

@@ -22,6 +22,7 @@ public class NodeExecutorRecord extends BaseModel {
     private String nodeKey;
 
     @Enumerated(EnumType.STRING)
+    @Column(columnDefinition = "varchar(50)")
     private ExecutorStatus status;
 
     @Column(columnDefinition = "json")
@@ -38,4 +39,11 @@ public class NodeExecutorRecord extends BaseModel {
     private Date endTime;
 
     private Integer retryCount;
+
+    @Enumerated(EnumType.STRING)
+    @Column(columnDefinition = "varchar(50)")
+    private ActionType action;
+
+    private String nextNodeKey;
+
 }

@@ -3,12 +3,14 @@ package com.alc.workflow.engine.exec;
 import com.alc.model.flow.FlowInstance;
 import com.alc.model.flow.FlowNode;
 import com.alc.model.flow.NodeExecutorRecord;
+import com.alc.workflow.dto.FlowExecContext;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Component;
 
 import javax.script.ScriptEngine;
 import javax.script.ScriptEngineManager;
+import java.util.Date;
 
 /**
  * SCRIPT 执行器（最简版）：使用 JS 引擎（若运行环境不带 Nashorn，则需要引入 GraalJS 或改为其他脚本方案）。
@@ -21,7 +23,11 @@ public class ScriptNodeExecutor implements NodeExecutor {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Override
-    public String execute(FlowNode node, FlowInstance instance, NodeExecutorRecord record) throws Exception {
+    public String execute(FlowExecContext context) throws Exception {
+        FlowNode node = context.getCurrentNode();
+        FlowInstance instance = context.getFlowInstance();
+        NodeExecutorRecord record = context.getCurrentRecord();
+
         if (node.getConfig() == null || node.getConfig().isBlank()) {
             throw new IllegalArgumentException("SCRIPT node config is empty");
         }
@@ -34,7 +40,7 @@ public class ScriptNodeExecutor implements NodeExecutor {
         }
 
         // 最简：把 instance.context 传给脚本
-        String context = instance.getContext() == null ? "{}" : instance.getContext();
+        String contextJson = instance.getContext() == null ? "{}" : instance.getContext();
 
         if (!"js".equalsIgnoreCase(lang) && !"javascript".equalsIgnoreCase(lang)) {
             throw new IllegalArgumentException("Unsupported script lang: " + lang);
@@ -45,8 +51,9 @@ public class ScriptNodeExecutor implements NodeExecutor {
             throw new IllegalStateException("JavaScript ScriptEngine not found. Consider adding GraalJS or enabling Nashorn.");
         }
 
-        engine.put("context", context);
+        engine.put("context", contextJson);
         Object out = engine.eval(script);
         return out == null ? "" : String.valueOf(out);
     }
+
 }
